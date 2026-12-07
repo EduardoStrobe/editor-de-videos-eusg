@@ -1,7 +1,10 @@
 #!/usr/bin/env node
-// Full render of ONE composition through the same 3-slot semaphore as scripts/stills.mjs, on a DEDICATED port.
+// Full render of ONE composition through the same 2-slot semaphore as scripts/stills.mjs, on a DEDICATED port.
 //
-//   node scripts/render.mjs <composition-id> <output.mp4 | output.wav> [--concurrency 3] [--frames a-b] [extra remotion flags]
+//   node scripts/render.mjs <composition-id> <output.mp4 | output.wav> [--concurrency 50%] [--frames a-b] [extra remotion flags]
+//
+// Default concurrency: half of the logical cores ("50%", resolved by Remotion on each machine), or 1 on a 1-core machine.
+// ffmpeg / ffprobe (audio delay fix below): FFMPEG_DIR, then C:/ffmpeg/bin, then the PATH (same order as the .py tools).
 //
 // Why: with several Remotion processes on the default port ("first free port from 3000") renders failed with
 // "Could not extract frame from compositor / Request closed / ERR_CONNECTION_RESET" on the /proxy video requests.
@@ -13,15 +16,31 @@
 //
 // AAC priming: Remotion muxes the AAC track without an edit list, so the decoded audio of the MP4 is 2048 samples
 // (43 ms, 1.3 frames) LATE against the picture (measured by cross-correlation with public/<id>/audio.wav on every
-// v2 file). After a successful .mp4 / .mov render the file is re-muxed (stream copy, no re-encode) with the audio
+// rendered file). After a successful .mp4 / .mov render the file is re-muxed (stream copy, no re-encode) with the audio
 // timestamps moved 2048 samples earlier: ffmpeg then writes the edit list that skips the priming packets, and the
 // decoded lag is 0. Skip with --keep-audio-delay.
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const CPUS = typeof os.availableParallelism === "function" ? os.availableParallelism() : os.cpus().length;
+// "50%" of 1 core rounds down to 0, which Remotion rejects
+const CONCURRENCY = CPUS >= 2 ? "50%" : "1";
+
+/** ffmpeg / ffprobe: FFMPEG_DIR, then C:/ffmpeg/bin, then whatever is on the PATH. */
+const ffbin = (name) => {
+  for (const dir of [process.env.FFMPEG_DIR, "C:/ffmpeg/bin"]) {
+    if (!dir) continue;
+    for (const file of [`${name}.exe`, name]) {
+      const p = path.join(dir, file);
+      if (fs.existsSync(p)) return p;
+    }
+  }
+  return name;
+};
 const LOCKS = path.join(ROOT, "out", ".locks");
 const SLOTS = 2; // measured: 2 parallel processes take 10-13 s for 5 stills each; 3 take 70 s each with font / port time-outs
 const STALE_MS = 6 * 60 * 1000;
@@ -31,7 +50,7 @@ const argv = process.argv.slice(2);
 const comp = argv[0];
 const output = argv[1];
 if (!comp || !output || comp.startsWith("--") || output.startsWith("--")) {
-  console.error("usage: node scripts/render.mjs <composition-id> <output> [--concurrency 3] [--frames a-b] [...remotion flags]");
+  console.error("usage: node scripts/render.mjs <composition-id> <output> [--concurrency 50%] [--frames a-b] [...remotion flags]");
   process.exit(2);
 }
 const keepDelay = argv.includes("--keep-audio-delay");
@@ -105,16 +124,21 @@ const run = (args) => new Promise((resolve) => {
 
 /** Re-mux `file` in place with the audio 2048 samples earlier (see the header). Leaves the file alone on any error. */
 const fixAudioDelay = (file) => {
-  const probe = spawnSync("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_name,sample_rate",
+  const probe = spawnSync(ffbin("ffprobe"), ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_name,sample_rate",
     "-of", "csv=p=0", file], { encoding: "utf8" });
   const [codec, rate] = String(probe.stdout || "").trim().split(",");
+  if (probe.error) {
+    console.warn(`[render] audio delay: ffprobe not found (${probe.error.code || probe.error.message}); set FFMPEG_DIR or put`
+      + " ffmpeg on the PATH. The file is left as rendered (audio 43 ms late)");
+    return;
+  }
   if (probe.status !== 0 || codec !== "aac" || !Number(rate)) {
     console.log(`[render] audio delay: nothing to do (${codec || "no audio"})`);
     return;
   }
   const tmp = file.replace(/(\.[^.]+)$/, ".remux$1");
   const off = (-2048 / Number(rate)).toFixed(9);
-  const r = spawnSync("ffmpeg", ["-v", "error", "-y", "-i", file, "-itsoffset", off, "-i", file, "-map", "0:v:0", "-map", "1:a:0",
+  const r = spawnSync(ffbin("ffmpeg"), ["-v", "error", "-y", "-i", file, "-itsoffset", off, "-i", file, "-map", "0:v:0", "-map", "1:a:0",
     "-c", "copy", "-movflags", "+faststart", tmp], { stdio: "inherit" });
   if (r.status === 0 && fs.existsSync(tmp) && fs.statSync(tmp).size > 0.9 * fs.statSync(file).size) {
     fs.renameSync(tmp, file);
@@ -129,7 +153,7 @@ const main = async () => {
   await acquire();
   const port = PORT_BASE(slot) + 9;
   const args = [comp, output, `--port=${port}`];
-  if (!has("concurrency")) args.push("--concurrency=3");
+  if (!has("concurrency")) args.push(`--concurrency=${CONCURRENCY}`);
   args.push(...rest);
   console.log(`[render] ${comp} -> ${output} | slot ${slot} port ${port}`);
   let code = await run(args);

@@ -4,7 +4,7 @@ export const H = 1920;
 
 export const COR = {
   fundo: "#000000", // preto: os slides da EUSG têm fundo preto, o palco some na tela
-  fundo2: "#121952", // azul quase marinho da marca (id-visual-escola-de-ultrassom)
+  fundo2: "#121952", // azul quase marinho da identidade da EUSG
   legenda: "#FFD60A", // amarelo do briefing (máximo contraste)
   contorno: "#000000",
   branco: "#FFFFFF",
@@ -24,7 +24,7 @@ export const ZONA = {
   headline: { y: 250, maxW: 940, size: 62, linha: 1.18 },
   // Modo tela tem dois tamanhos de câmera, escolhidos por corte no montador (camLayout no corte.json):
   // "pequena" (webcam do bruto pequena, ex. butonologia 288×162): exame 1080×760, legenda entre os dois, câmera 380×214;
-  // "grande" (webcam com resolução, ampliação ≤ 2,5×): tela dividida das referências do editor (maio S1/S4), exame 1080×700,
+  // "grande" (webcam com resolução, ampliação ≤ 2,5×): tela dividida, exame 1080×700,
   // legenda logo acima da emenda (sobre o exame) e o professor na largura toda até o pé da tela.
   palco: { y: 430, w: 1080, h: 760, maxZoom: 2.2 }, // fundo preto, conteúdo do slide inteiro (contain)
   palcoGrande: { y: 430, w: 1080, h: 700, maxZoom: 2.2 },

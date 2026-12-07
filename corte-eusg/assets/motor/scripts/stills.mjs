@@ -7,11 +7,12 @@
 //   --frames   comma list of frames and ranges "a-b" or "a-b:step" (inclusive). "last" = last frame, "all:N" = every
 //              N-th frame of the whole composition. Default: 0.
 //   --scale    output scale (default 0.5 -> 540x960).
+//   --parallel stills rendered at once in the same browser (default 2, at most 4 and at most the number of cores).
 //   output     out/stills/<comp>/f<frame, 5 digits>.png
 //
-// Up to seven agents render at the same time on a 16 GB machine, so:
-//   * a 2-slot semaphore (it was 3: three processes at once overload this machine; lock DIRECTORIES out/.locks/slot-N, atomic mkdir, wait + retry, stale after 6 minutes,
-//     heart-beat every 30 s while alive) wraps bundling + rendering;
+// Several renders may run at the same time (stills and scripts/render.mjs), so:
+//   * a 2-slot semaphore (three processes at once were slower than two; lock DIRECTORIES out/.locks/slot-N, atomic mkdir,
+//     wait + retry, stale after 6 minutes, heart-beat every 30 s while alive) wraps bundling + rendering;
 //   * every slot has its OWN fixed HTTP ports (slot 0: 3511.., slot 1: 3521.., slot 2: 3531..; one per worker).
 //     With the default "first free port from 3000" several Remotion processes raced for the same port and the
 //     /proxy video requests died with "Could not extract frame from compositor / Request closed /
@@ -50,7 +51,8 @@ if (!comp || comp.startsWith("--")) {
   process.exit(2);
 }
 const scale = Number(opt("scale", "0.5"));
-const parallel = Math.max(1, Math.min(4, Number(opt("parallel", "2"))));
+const CPUS = typeof os.availableParallelism === "function" ? os.availableParallelism() : os.cpus().length;
+const parallel = Math.max(1, Math.min(4, CPUS, Number(opt("parallel", "2")) || 2));
 const jpeg = argv.includes("--jpeg");
 const outDir = path.resolve(ROOT, opt("out", path.join("out", "stills", comp)));
 const framesArg = String(opt("frames", "0"));
@@ -149,7 +151,7 @@ const removeBundle = () => {
 const makeBundle = async () => {
   bundleDir = path.join(OUT, ".bundles", String(process.pid));
   fs.mkdirSync(bundleDir, { recursive: true });
-  const emptyPublic = fs.mkdtempSync(path.join(os.tmpdir(), "rp-empty-public-"));
+  const emptyPublic = fs.mkdtempSync(path.join(os.tmpdir(), "ce-empty-public-"));
   await bundle({
     entryPoint: path.join(ROOT, "src", "index.ts"),
     outDir: bundleDir,

@@ -1,7 +1,7 @@
 # Monta a base de um corte da EUSG a partir do bruto + transcrição + plano.
-# Uso: python -I scripts/montar_base.py <plano.json> [--so-dados]
+# Uso: python -P scripts/montar_base.py <plano.json> [--so-dados]
 #
-# plano.json:
+# plano.json ("id" só com letras sem acento, números e hífen: vira o id da composição no Remotion):
 # { "id": "out-a1", "bruto": "../brutos/X.mp4", "transcricao": "../transcricoes/X.json",
 #   "headline": ["linha 1", "linha *2*"],
 #   "takes": [{"de": "00:00:40", "ate": "00:03:31", "vel": 1.1}],
@@ -16,20 +16,39 @@
 import json, os, re, subprocess, sys
 import numpy as np
 
+# saída em UTF-8 mesmo quando vai por pipe (no Windows o padrão é cp1252 e acento/nome de arquivo quebram o print)
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+
 def _acha(nome):
-    # ffmpeg: variável FFMPEG_DIR, senão C:/ffmpeg/bin, senão o que estiver no PATH
+    # ffmpeg/ffprobe: pasta da variável FFMPEG_DIR, senão C:/ffmpeg/bin, senão o que estiver no PATH
     import shutil
-    d = os.environ.get("FFMPEG_DIR") or "C:/ffmpeg/bin"
-    p = os.path.join(d, nome)
-    return p if os.path.exists(p) or os.path.exists(p + ".exe") else (shutil.which(nome) or nome)
+    for d in (os.environ.get("FFMPEG_DIR"), "C:/ffmpeg/bin"):
+        if d:
+            p = os.path.join(d, nome)
+            if os.path.exists(p) or os.path.exists(p + ".exe"):
+                return p
+    return shutil.which(nome) or nome
 FF = _acha("ffmpeg")
+FP = _acha("ffprobe")
 FPS = 30
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)  # motion/
 
-plano_path = sys.argv[1]
+args_pos = [a for a in sys.argv[1:] if not a.startswith("--")]
+if not args_pos:
+    print("uso: python -P scripts/montar_base.py <plano.json> [--so-dados]", file=sys.stderr)
+    sys.exit(2)
+plano_path = args_pos[0]
 so_dados = "--so-dados" in sys.argv
 P = json.load(open(plano_path, encoding="utf-8"))
+# o id vira o id da composição no Remotion, que só aceita letras, números e hífen; um id inválido derruba a Studio e o
+# render de TODOS os cortes (todos ficam no mesmo src/cortes.ts)
+if not isinstance(P.get("id"), str) or not re.fullmatch(r"[A-Za-z0-9-]+", P["id"]):
+    print(f"erro: id {json.dumps(P.get('id'), ensure_ascii=False)} inválido no plano {plano_path}. "
+          "Use só letras sem acento, números e hífen (ex.: out-a1).", file=sys.stderr)
+    sys.exit(1)
 base_dir = os.path.dirname(os.path.abspath(plano_path))
 rel = lambda p: p if os.path.isabs(p) else os.path.normpath(os.path.join(base_dir, p))
 
@@ -85,7 +104,7 @@ FOLGA = 0.06
 
 def silencios(a, b):
     r = subprocess.run([FF, "-v", "info", "-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", bruto, "-vn", "-af",
-                        f"silencedetect=n=-38dB:d={LIM}", "-f", "null", "-"], capture_output=True, text=True).stderr
+                        f"silencedetect=n=-38dB:d={LIM}", "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
     ini = [float(x) for x in re.findall(r"silence_start: (-?[\d.]+)", r)]
     fim = [float(x) for x in re.findall(r"silence_end: (-?[\d.]+)", r)]
     return [(a + x, a + y) for x, y in zip(ini, fim)]
@@ -354,14 +373,14 @@ for x in P.get("enfases", []):
     if s2 is not None:
         enf.append(dict(f=int(s2 * FPS), tipo=x["tipo"], dur=int(float(x.get("dur", 1.0)) * FPS)))
 
-# Tamanho da câmera no modo tela (decidido por corte): "grande" = tela dividida das referências (professor na largura toda,
+# Tamanho da câmera no modo tela (decidido por corte): "grande" = tela dividida (professor na largura toda,
 # 1080x790 embaixo do exame) só quando a webcam do bruto tem resolução para isso; senão "pequena" (bloco 380x214 embaixo
 # da legenda). Medida: quanto a webcam precisa ser ampliada para encher o bloco grande. Acima de CAM_ESCALA_MAX (2,5x) a
-# imagem fica mole (teste de 07/12: 288x162 ampliado 4,9x foi recusado). O plano força com "cam_tamanho": "grande"|"pequena".
+# imagem fica mole (num teste, 288x162 ampliado 4,9x ficou mole). O plano força com "cam_tamanho": "grande"|"pequena".
 CAM_ESCALA_MAX = float(P.get("cam_escala_max", 2.5))
 CAM_BLOCOS = {"grande": (1080, 790), "pequena": (380, 214)}
 CAM_FILTROS = {
-    # vencedor do teste cego de 8 variantes (07/12) para ampliação grande
+    # vencedor de um teste cego de 8 variantes para ampliação grande
     "grande": "hqdn3d=1:1:3:3,scale={W}:{H}:flags=lanczos+accurate_rnd+full_chroma_int:param0=5,cas=0.7",
     # ampliação pequena (~1,3x): nitidez mais leve
     "pequena": "hqdn3d=1:1:3:3,scale={W}:{H}:flags=lanczos+accurate_rnd+full_chroma_int,cas=0.35",
@@ -404,7 +423,7 @@ with open(os.path.join(RAIZ, "src", "cortes.ts"), "w", encoding="utf-8") as f:
 print(f"{P['id']}: {len(mapa)} pedaços, {dur:.1f}s, {len(palavras)} palavras, {len(enqs)} enquadramentos")
 # 3b. Câmera da tela dividida (modo tela): a webcam é recortada DO BRUTO (não do base.mp4, que já é uma 2ª/3ª compressão)
 # seguindo exatamente os mesmos grupos/quadros do vídeo-base, guardada sem perda no tamanho nativo e só então ampliada
-# para o bloco (ZONA.cam do estilo.ts = cam_saida). Filtro de ampliação escolhido em teste cego de 8 variantes (07/12).
+# para o bloco (ZONA.cam do estilo.ts = cam_saida). Filtro de ampliação escolhido num teste cego de 8 variantes.
 CAM_SAIDA = list(P.get("cam_saida", CAM_BLOCOS[cam_tamanho] if cam_tamanho else [380, 214]))
 CAM_FILTRO = P.get("cam_filtro", CAM_FILTROS[cam_tamanho] if cam_tamanho else CAM_FILTROS["pequena"])
 CAM_VERSAO = 2
@@ -458,7 +477,7 @@ def gera_cam():
         vf = f"{cad},format=yuv444p,crop={w}:{h}:{x}:{y}"
         pd = os.path.join(tmp_dir, f"cam{gi:02d}.mkv")
         r = subprocess.run([FF, "-y", "-v", "error", "-ss", str(ss0), "-t", f"{t_fim - ss0:.3f}", "-i", bruto, "-an", "-vf", vf,
-                            "-c:v", "ffv1", pd], capture_output=True, text=True)
+                            "-c:v", "ffv1", pd], capture_output=True, text=True, encoding="utf-8", errors="replace")
         if r.returncode:
             print(r.stderr[-1500:]); sys.exit(1)
         partes.append(pd)
@@ -467,13 +486,13 @@ def gera_cam():
         ent += ["-i", d]
     fc = "".join(f"[{i}:v]" for i in range(len(partes))) + f"concat=n={len(partes)}:v=1:a=0[c];[c]{amplia},format=yuv420p[o]"
     r = subprocess.run([FF, "-y", "-v", "error", *ent, "-filter_complex", fc, "-map", "[o]", "-c:v", "libx264", "-preset", "slow",
-                        "-crf", "12", "-tune", "film", "-g", "30", "-movflags", "+faststart", dst], capture_output=True, text=True)
+                        "-crf", "12", "-tune", "film", "-g", "30", "-movflags", "+faststart", dst], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode:
         print(r.stderr[-1500:]); sys.exit(1)
     for d in partes:
         os.remove(d)
-    n = subprocess.run([os.path.join(os.path.dirname(FF), "ffprobe"), "-v", "error", "-count_packets", "-select_streams", "v:0",
-                        "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", dst], capture_output=True, text=True).stdout.strip()
+    n = subprocess.run([FP, "-v", "error", "-count_packets", "-select_streams", "v:0",
+                        "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", dst], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip()
     json.dump(chave, open(meta, "w"))
     print(f"cam.mp4 ok (bruto {w}x{h} em {x},{y} -> {W2}x{H2}, {n} quadros, esperado {int(round(dur * FPS))})")
 
@@ -507,7 +526,7 @@ for gi, (v, ivs) in enumerate(grupos):
     dst = os.path.join(tmp_dir, f"g{gi:02d}.mkv")
     r = subprocess.run([FF, "-y", "-v", "error", "-ss", str(ss0), "-t", f"{t_fim - ss0:.3f}", "-i", bruto, "-filter_complex", fc,
                         "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-g", "30",
-                        "-c:a", "pcm_s16le", dst], capture_output=True, text=True)
+                        "-c:a", "pcm_s16le", dst], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode:
         print(r.stderr[-2000:]); sys.exit(1)
     inter.append(dst)
@@ -517,12 +536,12 @@ for d in inter:
 fc = "".join(f"[{i}:v][{i}:a]" for i in range(len(inter))) + f"concat=n={len(inter)}:v=1:a=1[vc][ac];[ac]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[ao]"
 tmp = os.path.join(out_dir, "base.mp4")
 r = subprocess.run([FF, "-y", "-v", "error", *ent, "-filter_complex", fc, "-map", "[vc]", "-map", "[ao]", "-c:v", "libx264", "-preset", "veryfast",
-                    "-crf", "17", "-g", "30", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", tmp], capture_output=True, text=True)
+                    "-crf", "17", "-g", "30", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", tmp], capture_output=True, text=True, encoding="utf-8", errors="replace")
 if r.returncode:
     print(r.stderr[-2000:]); sys.exit(1)
 for d in inter:
     os.remove(d)
-pr = subprocess.run([os.path.join(os.path.dirname(FF), "ffprobe"), "-v", "error", "-show_entries", "stream=codec_type,duration", "-of", "csv=p=0", tmp],
-                    capture_output=True, text=True).stdout.split()
+pr = subprocess.run([FP, "-v", "error", "-show_entries", "stream=codec_type,duration", "-of", "csv=p=0", tmp],
+                    capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.split()
 print("base.mp4 ok", pr, f"esperado {dur:.3f}s", f"{len(grupos)} grupo(s)")
 gera_cam()
