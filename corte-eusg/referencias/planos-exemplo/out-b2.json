@@ -1,0 +1,136 @@
+{
+ "bruto": "../brutos/Ajustes de imagem.mp4",
+ "transcricao": "../transcricoes/Ajustes de imagem.json",
+ "modo": "tela",
+ "auto": true,
+ "cam": {
+  "x": 1612,
+  "y": 24,
+  "w": 284,
+  "h": 160
+ },
+ "excluir": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 175
+  },
+  {
+   "x": 60,
+   "y": 915,
+   "w": 420,
+   "h": 85
+  },
+  {
+   "x": 1480,
+   "y": 875,
+   "w": 440,
+   "h": 135
+  },
+  {
+   "x": 0,
+   "y": 1028,
+   "w": 450,
+   "h": 52
+  },
+  {
+   "x": 1590,
+   "y": 0,
+   "w": 330,
+   "h": 200
+  }
+ ],
+ "respiro": 0.3,
+ "siga": true,
+ "correcoes": {
+  "a tere mesentérica": "a artéria mesentérica",
+  "a horta": "a aorta",
+  "horta": "aorta",
+  "a vez plênica": "a veia esplênica",
+  "mais intérica": "mesentérica",
+  "pancras": "pâncreas",
+  "pancreatico": "pancreático",
+  "geramente": "geralmente",
+  "medí -lo": "medi-lo",
+  "anti -horário": "anti-horário",
+  "sagitál": "sagital",
+  "outra sonografia": "ultrassonografia",
+  "ecogendicidade": "ecogenicidade",
+  "ceio renal": "seio renal",
+  "parenque no": "parênquima",
+  "ecotestura": "ecotextura",
+  "transo do tour": "transdutor",
+  "carote da comum": "carótida comum",
+  "third screen": "touchscreen",
+  "a marelinha": "a amarelinha",
+  "mais preços": "mais precisão",
+  "limits": "limites",
+  "tromboflebit": "tromboflebite",
+  "cephalica": "cefálica",
+  "dividi -la": "dividi-la",
+  "visualizá -lo": "visualizá-lo",
+  "visualizar o melhor": "visualizá-lo melhor",
+  "visualizar do com": "visualizá-lo com",
+  "anécoica": "anecoica",
+  "pélvia": "pelve"
+ },
+ "id": "out-b2",
+ "headline": [
+  "*Zoom* ou profundidade?",
+  "Quando usar cada um"
+ ],
+ "takes": [
+  {
+   "de": 1048.23,
+   "ate": 1054.35,
+   "vel": 1.18
+  },
+  {
+   "de": 951.33,
+   "ate": 1048.18,
+   "vel": 1.18
+  },
+  {
+   "de": 1054.51,
+   "ate": 1085.74,
+   "vel": 1.18
+  }
+ ],
+ "remover": [
+  [
+   1000.09,
+   1015.35
+  ]
+ ],
+ "foco": [
+  {
+   "de": 1036.5,
+   "ate": 1054.51,
+   "palco": {
+    "x": 650,
+    "y": 185,
+    "w": 660,
+    "h": 365
+   }
+  },
+  {
+   "de": 1054.51,
+   "ate": 1064.6,
+   "palco": {
+    "x": 650,
+    "y": 585,
+    "w": 660,
+    "h": 420
+   }
+  }
+ ],
+ "enfases": [
+  {
+   "em": 1049.74,
+   "tipo": "zoom",
+   "dur": 1.2
+  }
+ ],
+ "cam_centro_x": 1763
+}

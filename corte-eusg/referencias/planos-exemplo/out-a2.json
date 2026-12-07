@@ -1,0 +1,64 @@
+{
+ "bruto": "../brutos/FAQ nodulos de tireoide.mp4",
+ "transcricao": "../transcricoes/FAQ nodulos de tireoide.json",
+ "modo": "pessoa",
+ "palco": {
+  "x": 528,
+  "y": 0,
+  "w": 864,
+  "h": 1080
+ },
+ "texto_queimado": {
+  "y0": 780,
+  "y1": 920
+ },
+ "respiro": 0.3,
+ "siga": true,
+ "correcoes": {
+  "t -hards": "TI-RADS",
+  "t -rads": "TI-RADS",
+  "t-hards": "TI-RADS",
+  "t-rads": "TI-RADS",
+  "tiraoide zoom": "TI-RADS 1",
+  "tiraoide do colégio": "TI-RADS do colégio",
+  "tiraoide": "tireoide",
+  "tiraóide": "tireoide",
+  "sisto": "cisto",
+  "sistos": "cistos",
+  "sístico": "cístico",
+  "funcionei": "puncionei",
+  "penígnios": "benignos",
+  "ultrasound": "ultrassom",
+  "ultrasonografia": "ultrassonografia",
+  "ecoginicidade": "ecogenicidade",
+  "isoécoicos": "isoecoicos",
+  "hiperécoicos": "hiperecoicos",
+  "segmento": "seguimento",
+  "crescimento de o": "crescimento do"
+ },
+ "id": "out-a2",
+ "headline": [
+  "Nódulo *TI-RADS 3*:",
+  "o que fazer?"
+ ],
+ "takes": [
+  {
+   "de": 212.85,
+   "ate": 311.2,
+   "vel": 1.12
+  }
+ ],
+ "remover": [],
+ "enfases": [
+  {
+   "em": 248.8,
+   "tipo": "zoom",
+   "dur": 1.2
+  },
+  {
+   "em": 300.84000000000003,
+   "tipo": "zoom",
+   "dur": 1.4
+  }
+ ]
+}

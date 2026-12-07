@@ -1,0 +1,191 @@
+{
+ "bruto": "../brutos/Ajustes de imagem.mp4",
+ "transcricao": "../transcricoes/Ajustes de imagem.json",
+ "modo": "tela",
+ "auto": true,
+ "cam": {
+  "x": 1612,
+  "y": 24,
+  "w": 284,
+  "h": 160
+ },
+ "excluir": [
+  {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 175
+  },
+  {
+   "x": 60,
+   "y": 915,
+   "w": 420,
+   "h": 85
+  },
+  {
+   "x": 1480,
+   "y": 875,
+   "w": 440,
+   "h": 135
+  },
+  {
+   "x": 0,
+   "y": 1028,
+   "w": 450,
+   "h": 52
+  },
+  {
+   "x": 1590,
+   "y": 0,
+   "w": 330,
+   "h": 200
+  }
+ ],
+ "respiro": 0.3,
+ "siga": true,
+ "correcoes": {
+  "a tere mesentérica": "a artéria mesentérica",
+  "a horta": "a aorta",
+  "horta": "aorta",
+  "a vez plênica": "a veia esplênica",
+  "mais intérica": "mesentérica",
+  "pancras": "pâncreas",
+  "pancreatico": "pancreático",
+  "geramente": "geralmente",
+  "medí -lo": "medi-lo",
+  "anti -horário": "anti-horário",
+  "sagitál": "sagital",
+  "outra sonografia": "ultrassonografia",
+  "ecogendicidade": "ecogenicidade",
+  "ceio renal": "seio renal",
+  "parenque no": "parênquima",
+  "ecotestura": "ecotextura",
+  "transo do tour": "transdutor",
+  "carote da comum": "carótida comum",
+  "third screen": "touchscreen",
+  "a marelinha": "a amarelinha",
+  "mais preços": "mais precisão",
+  "limits": "limites",
+  "tromboflebit": "tromboflebite",
+  "cephalica": "cefálica",
+  "dividi -la": "dividi-la",
+  "visualizá -lo": "visualizá-lo",
+  "visualizar o melhor": "visualizá-lo melhor",
+  "visualizar do com": "visualizá-lo com",
+  "anécoica": "anecoica",
+  "pélvia": "pelve"
+ },
+ "id": "out-b3",
+ "headline": [
+  "Imagem escura ou estourada?",
+  "Ajuste o *ganho*"
+ ],
+ "takes": [
+  {
+   "de": 1299.6,
+   "ate": 1303.13,
+   "vel": 1.18
+  },
+  {
+   "de": 1328.72,
+   "ate": 1333.6,
+   "vel": 1.18
+  },
+  {
+   "de": 1152.43,
+   "ate": 1357.0,
+   "vel": 1.18
+  }
+ ],
+ "remover": [
+  [
+   1204.41,
+   1230.3300000000002
+  ]
+ ],
+ "foco": [
+  {
+   "de": 1150,
+   "ate": 1204.4,
+   "palco": {
+    "x": 60,
+    "y": 175,
+    "w": 920,
+    "h": 680
+   }
+  },
+  {
+   "de": 1204.4,
+   "ate": 1283.5,
+   "palco": {
+    "x": 560,
+    "y": 215,
+    "w": 380,
+    "h": 410
+   }
+  },
+  {
+   "de": 1283.5,
+   "ate": 1294.0,
+   "palco": {
+    "x": 490,
+    "y": 660,
+    "w": 680,
+    "h": 395
+   }
+  },
+  {
+   "de": 1294.0,
+   "ate": 1310.5,
+   "palco": {
+    "x": 30,
+    "y": 215,
+    "w": 940,
+    "h": 420
+   }
+  },
+  {
+   "de": 1310.5,
+   "ate": 1321.2,
+   "palco": {
+    "x": 490,
+    "y": 660,
+    "w": 680,
+    "h": 395
+   }
+  },
+  {
+   "de": 1321.2,
+   "ate": 1334.05,
+   "palco": {
+    "x": 1100,
+    "y": 200,
+    "w": 560,
+    "h": 460
+   }
+  },
+  {
+   "de": 1334.05,
+   "ate": 1341.0,
+   "palco": {
+    "x": 490,
+    "y": 660,
+    "w": 680,
+    "h": 395
+   }
+  }
+ ],
+ "enfases": [
+  {
+   "em": 1300.62,
+   "tipo": "zoom",
+   "dur": 1.0
+  },
+  {
+   "em": 1330.7,
+   "tipo": "zoom",
+   "dur": 1.0
+  }
+ ],
+ "cam_centro_x": 1763
+}
