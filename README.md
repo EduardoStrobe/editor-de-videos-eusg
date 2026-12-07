@@ -1,4 +1,4 @@
-# editor-de-videos
+# editor-de-videos-eusg
 
 Skills do [Claude Code](https://claude.com/claude-code) para edição de vídeo.
 
